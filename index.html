@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cyfrô — peržiūra</title>
+<meta name="description" content="Cyfrô — premium kokybės džemperiai su gobtuvu ir vienetiniu, tavo sukurtu ir mūsų išsiuvinėtu šifru.">
+<meta name="theme-color" content="#050505">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cyfrô">
+<meta property="og:title" content="Cyfrô — siuvinėti džemperiai su paslėpta žinute">
+<meta property="og:description" content="Ne viskas skirta perskaityti.">
+<!-- Meta pikselis: Cyfrô reikės ATSKIRO pikselio (ne Negrazhu). Įdėti, kai bus sukurtas. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/kyfro.css">
+<script>/* PERŽIŪRA: serverio nėra, todėl /api atsakymai imituojami */(function(){var f=window.fetch;window.fetch=function(u,o){u=String(u);if(u.indexOf('/api/')>=0){var b='{"ok":true}';if(u.indexOf('/api/products')>=0)b=u.indexOf('settings')>=0?'{"custom":null}':'[]';if(u.indexOf('/api/custom-upload')>=0){var p={};try{p=JSON.parse(o.body)}catch(e){}b=JSON.stringify({id:'demo'+Date.now(),url:'',preview:p.preview||''});}if(u.indexOf('/api/create-payment')>=0)b='{"error":"Tai peržiūra – apmokėjimas dar neprijungtas."}';return Promise.resolve(new Response(b,{status:u.indexOf('create-payment')>=0?400:200,headers:{'Content-Type':'application/json'}}));}return f.apply(this,arguments);};})();</script>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap row">
+    <a class="wordmark" href="#top" aria-label="Cyfrô"><b>CYFRÔ</b><i>// UŽŠIFRUOTAS SIUVINĖJIMAS</i></a>
+    <nav class="k-nav" aria-label="Pagrindinė navigacija">
+      <a href="#archive">Kolekcija</a>
+      <a href="#manifest">Manifestas</a>
+      <a href="#access">Informacija</a>
+      <a href="partneriai.html">Partneriams</a>
+    </nav>
+    <div class="h-right">
+      <a class="cart-btn sifr-link" href="custom.html">Šifratorius</a>
+      <button class="cart-btn" id="cart-open" type="button" aria-label="Krepšelis">Krepšelis <span class="badge" id="cart-badge">0</span></button>
+    </div>
+  </div>
+</header>
+
+<section class="k-hero" id="top">
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="scanline" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-meta" aria-hidden="true">
+      <span><i class="dot"></i>SESIJA <b id="sess" style="font-weight:500">0x0000</b></span>
+      <span>LT / 54.90 Š 23.90 R</span>
+      <span id="clock">UTC 00:00:00</span>
+    </div>
+    <div class="hero-grid">
+      <div class="hero-main">
+        <h1 data-text="CYFRÔ" aria-label="Cyfrô">CYFRÔ</h1>
+        <p class="hero-tag" id="heroTag" data-final="Ne viskas skirta perskaityti."><span class="t">Ne viskas skirta perskaityti.</span><span class="cursor" aria-hidden="true"></span></p>
+        <ul class="boot" aria-label="Būsena">
+          <li><b>[</b> <span class="s" data-final="RYŠYS UŽMEGZTAS">RYŠYS UŽMEGZTAS</span> <b>]</b></li>
+          <li><b>[</b> <span class="s" data-final="APTIKTAS SIUVINĖTAS ŠIFRAS">APTIKTAS SIUVINĖTAS ŠIFRAS</span> <b>]</b> &nbsp;<span style="color:var(--muted-2)">// <span data-k-count>01</span> FAILAS</span></li>
+        </ul>
+        <p class="hero-intro">Premium kokybės džemperiai su gobtuvu ir vienetiniu – tavo sukurtu ir mūsų išsiuvinėtu – šifru.</p>
+        <div class="hero-actions">
+          <a class="act big" href="custom.html">Sukurk savo šifrą <span class="arr">&rarr;</span></a>
+          <a class="act alt" href="#archive">Džemperiai</a>
+        </div>
+      </div>
+      <a class="hero-fig" href="#archive" aria-label="Džemperiai">
+        <img src="assets/p01-front.jpg" alt="Cyfrô unisex džemperis su gobtuvu ir siuvinėtu šifru „F**K OFF“" width="1000" height="1250">
+        <span class="hf-top"><span>FAILAS 01 // F**K OFF</span><span class="acid">UŽŠIFRUOTA</span></span>
+        <span class="hf-bot"><span>Unisex „F**K OFF“</span><b>123 €</b></span>
+      </a>
+    </div>
+  </div>
+  <ul class="trust-strip">
+    <li>Siuvinėjimas, ne spauda</li>
+    <li>Premium džemperiai · 500 g/m²</li>
+    <li>Pristatymas Lietuvoje iki 7 darbo dienų</li>
+    <li>14 dienų grąžinimas</li>
+    <li>Saugus apmokėjimas kortele arba per Paysera</li>
+  </ul>
+</section>
+
+<section class="manifesto" id="manifest">
+  <div class="wrap">
+    <div class="mf-head mono-label"><span>// MANIFESTAS</span><span>04 PRANEŠIMAI</span></div>
+    <div class="mf-line"><span class="n" data-final="01">01</span><p>Tavo drabužiai pasako <span class="hl">daugiau</span>, nei manai.</p></div>
+    <div class="mf-line"><span class="n" data-final="02">02</span><p>Kiekvienas dygsnis neša <em class="hl">žinutę.</em></p></div>
+    <div class="mf-line"><span class="n" data-final="03">03</span><p>Ne kiekvienas gali tave <span class="hl">perskaityti.</span></p></div>
+    <div class="mf-line"><span class="n" data-final="04">04</span><p>Dėvėk kodą. <span class="hl">Slėpk</span> prasmę.</p></div>
+  </div>
+</section>
+
+<section id="archive">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Džemperiai</h2>
+      <div class="mono-label">// KOLEKCIJA<br><b data-k-count>01</b> FAILAS · IŠŠIFRUOK IR PERSKAITYK</div>
+    </div>
+    <div class="products" id="product-grid"><div class="products-loading">Kraunama...</div></div>
+  </div>
+</section>
+
+<section class="k-custom" id="sifr">
+  <div class="wrap nc-grid">
+    <div>
+      <div class="mono-label">// TAVO ŠIFRAS</div>
+      <h2>Užšifruok <span>savo</span> žinutę</h2>
+      <p class="lead">Įrašyk savo žodį – gausi vienetinį dizainą, išsiuvinėtą ant premium CYFRÔ džemperio. Aplinkiniai matys tik šifrą, o tu žinosi, ką jis slepia.</p>
+      <ol>
+        <li><b>01</b>Įrašyk žodį</li>
+        <li><b>02</b>Pasirink dydį</li>
+        <li><b>03</b>Gauk vienetinį siuvinėtą džemperį</li>
+      </ol>
+      <a class="act" href="custom.html">Sukurk savo šifrą</a>
+      <p class="price-line">Siuvinėtas džemperis · 100&nbsp;€</p>
+    </div>
+    <div class="term" aria-hidden="true">
+      <div class="bar"><span>šifratorius</span><b>● PARUOŠTA</b></div>
+      <div class="body">
+        <div class="row"><span class="k">įvestis</span><span class="v" id="termIn">MYLIU</span></div>
+        <div class="row"><span class="k">išvestis</span><span class="v enc" id="termOut">4D 59 4C 49 55 → ▚▞▚▞</span></div>
+        <div class="screen"><canvas id="termCanvas"></canvas><span>siūlas: kontūras</span><span class="r" id="termState">užšifruota</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="info-band" id="access">
+  <div class="wrap">
+    <div class="section-head"><div class="mono-label">// INFORMACIJA</div></div>
+    <div class="info-grid">
+      <div>
+        <h3>Atsiskaitymas</h3>
+        <p>Apmokama kortele, Apple Pay ar Google Pay (Stripe) arba per Paysera — banko pavedimu (SEB, Swedbank, Luminor ir kt.).</p>
+      </div>
+      <div>
+        <h3>Pristatymas</h3>
+        <ul>
+          <li>LP Express / Omniva paštomatas — nuo 3,50 €</li>
+          <li>Kurjeris iki durų — nuo 4,90 €</li>
+          <li>Nemokamas siuntimas nuo 150 € užsakymo</li>
+          <li>Į kitas ES šalis — 9,90 €</li>
+        </ul>
+        <p class="fine">Lietuvoje pristatoma iki 7 darbo dienų, į kitas ES šalis – per 7–14 darbo dienų. Individualiam šifrui pridėk 2–3 darbo dienas gamybai.</p>
+      </div>
+      <div>
+        <h3>Kontaktai</h3>
+        <p>Tel. <a href="tel:+37067825215">+370 678 25215</a><br>El. paštas ir socialiniai tinklai — netrukus.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-row">
+    <a class="wordmark" href="#top" aria-label="Cyfrô"><b>CYFRÔ</b></a>
+    <div class="footer-links">
+      <a href="taisykles">Taisyklės</a>
+      <a href="taisykles#pristatymas">Pristatymas ir grąžinimas</a>
+      <a href="taisykles#privatumas">Privatumo politika</a>
+      <a href="partneriai.html">Partnerių programa</a>
+    </div>
+    <div class="copyright">© 2026 Cyfrô</div>
+  </div>
+</footer>
+
+<div class="cart-overlay" id="cart-overlay"></div>
+<aside class="cart-drawer" id="cart-drawer" aria-label="Krepšelis">
+  <div class="cart-head"><h2>Krepšelis</h2><button class="cart-close" id="cart-close" type="button" aria-label="Uždaryti">&times;</button></div>
+  <div class="cart-items" id="cart-items"></div>
+  <div class="cart-footer" id="cart-footer"></div>
+</aside>
+
+<div class="info-overlay" id="info-overlay"></div>
+<div class="info-modal" id="info-modal" role="dialog" aria-label="Prekės informacija">
+  <div class="info-head"><h2 id="info-title">Prekės informacija</h2><button class="info-close" id="info-close" type="button" aria-label="Uždaryti">&times;</button></div>
+  <div class="info-body" id="info-body"></div>
+</div>
+
+<script src="assets/ref.js"></script>
+<script src="assets/shop.js"></script>
+<script src="assets/cipher.js"></script>
+<script src="assets/home.js" defer></script>
+</body>
+</html>

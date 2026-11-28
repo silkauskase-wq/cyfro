@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cyfrô partnerių programa</title>
+<meta name="description" content="CYFRÔ partneriai: asmeninis kodas ir dalis nuo kiekvieno pirkinio, padaryto su juo.">
+<meta name="theme-color" content="#050505">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/kyfro.css">
+<script>/* PERŽIŪRA: serverio nėra, todėl /api atsakymai imituojami */(function(){var f=window.fetch;window.fetch=function(u,o){u=String(u);if(u.indexOf('/api/')>=0){var b='{"ok":true}';if(u.indexOf('/api/products')>=0)b=u.indexOf('settings')>=0?'{"custom":null}':'[]';if(u.indexOf('/api/custom-upload')>=0){var p={};try{p=JSON.parse(o.body)}catch(e){}b=JSON.stringify({id:'demo'+Date.now(),url:'',preview:p.preview||''});}if(u.indexOf('/api/create-payment')>=0)b='{"error":"Tai peržiūra – apmokėjimas dar neprijungtas."}';return Promise.resolve(new Response(b,{status:u.indexOf('create-payment')>=0?400:200,headers:{'Content-Type':'application/json'}}));}return f.apply(this,arguments);};})();</script>
+<style>
+.p-hero{padding-block:clamp(40px,7vw,96px) clamp(32px,5vw,64px);border-bottom:1px solid var(--line-soft)}
+.p-hero h1{font-size:clamp(34px,6vw,76px);line-height:.95;margin:14px 0 20px}
+.p-hero h1 span{color:var(--acid)}
+.p-hero .lead{color:var(--muted);max-width:56ch;line-height:1.75;margin:0 0 26px}
+.p-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);margin-top:34px}
+.p-stats div{padding:18px 20px;border-right:1px solid var(--line);background:#070807}
+.p-stats div:last-child{border-right:0}
+.p-stats b{display:block;font:700 clamp(22px,3vw,34px) var(--font-body);color:var(--acid)}
+.p-stats span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.p-sec{padding-block:clamp(48px,7vw,96px);border-bottom:1px solid var(--line-soft)}
+.p-sec h2{font-size:clamp(26px,4vw,48px);line-height:1;margin:12px 0 28px}
+.p-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.p-steps li{border:1px solid var(--line);background:#070807;padding:22px 20px}
+.p-steps b{color:var(--acid);font-weight:500;font-size:12px;letter-spacing:.2em}
+.p-steps h3{font-size:18px;margin:10px 0 8px}
+.p-steps p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.p-who{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.p-who span{border:1px solid var(--line);padding:8px 12px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cream)}
+.p-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:start}
+.p-form{border:1px solid var(--line);background:#070807;padding:clamp(18px,3vw,30px);display:flex;flex-direction:column;gap:14px}
+.p-form label{display:block;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);margin-bottom:6px}
+.p-form label::before{content:"> ";color:var(--acid)}
+.p-form input,.p-form select,.p-form textarea{width:100%;background:#000;border:1px solid var(--line);color:var(--cream);padding:12px;font:inherit;font-size:16px}
+.p-form textarea{min-height:90px;resize:vertical}
+.p-form input:focus,.p-form select:focus,.p-form textarea:focus{outline:none;border-color:var(--acid)}
+.p-form .chk{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.5}
+.p-form .chk input{width:auto;margin-top:2px;accent-color:var(--acid)}
+.p-status{font-size:12.5px;min-height:18px;color:var(--acid)}
+.p-status.err{color:#ffb347}
+.p-faq details{border-top:1px solid var(--line-soft);padding:16px 0}
+.p-faq details:last-child{border-bottom:1px solid var(--line-soft)}
+.p-faq summary{cursor:pointer;font-size:14px;letter-spacing:.02em;list-style:none}
+.p-faq summary::before{content:"+ ";color:var(--acid)}
+.p-faq details[open] summary::before{content:"− "}
+.p-faq p{color:var(--muted);font-size:13px;line-height:1.7;margin:10px 0 0}
+.p-link{margin-top:16px;border:1px dashed var(--acid-deep);padding:12px 14px;font-size:12.5px;color:var(--muted);word-break:break-all}
+.p-link b{color:var(--acid);font-weight:500}
+.note{font-size:11px;color:var(--muted-2);margin-top:10px}
+@media(max-width:760px){.p-steps,.p-grid{grid-template-columns:minmax(0,1fr)}.p-stats{grid-template-columns:minmax(0,1fr)}.p-stats div{border-right:0;border-bottom:1px solid var(--line)}.p-stats div:last-child{border-bottom:0}}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap row">
+    <a class="wordmark" href="index.html" aria-label="Cyfrô"><b>CYFRÔ</b><i>// PARTNERIAI</i></a>
+    <div class="h-right">
+      <a class="cart-btn" href="index.html">&larr; Parduotuvė</a>
+      <a class="cart-btn sifr-link" href="#paraiska">Tapti partneriu</a>
+    </div>
+  </div>
+</header>
+
+<section class="p-hero">
+  <div class="wrap">
+    <div class="mono-label">// PARTNERIŲ PROGRAMA</div>
+    <h1>Tavo kodas. <span>Tavo dalis.</span></h1>
+    <p class="lead">Nešioji CYFRÔ ir žmonės klausia, ką reiškia užrašas? Duok jiems savo kodą. Kiekvienas pirkinys, padarytas su juo, atneša dalį pinigų tau.</p>
+    <a class="act big" href="#paraiska">Gauti savo kodą <span class="arr">&rarr;</span></a>
+    <div class="p-stats">
+      <div><b>10&nbsp;%</b><span>Nuo kiekvieno pirkinio</span></div>
+      <div><b>30 d.</b><span>Pirkėjas lieka tavo</span></div>
+      <div><b>Kas mėnesį</b><span>Pinigai į sąskaitą</span></div>
+    </div>
+    <p class="note">Skaičiai preliminarūs – galutinės sąlygos bus paskelbtos prieš startą.</p>
+  </div>
+</section>
+
+<section class="p-sec">
+  <div class="wrap">
+    <div class="mono-label">// EIGA</div>
+    <h2>Trys žingsniai</h2>
+    <ol class="p-steps">
+      <li><b>01</b><h3>Parašyk mums</h3><p>Trumpa forma apačioje: kas tu ir kur tave galima rasti. Atsakome el. paštu per kelias darbo dienas.</p></li>
+      <li><b>02</b><h3>Gauk raktą</h3><p>Atsiųsime asmeninį kodą ir nuorodą. Naudok juos ten, kur kalbi su savo žmonėmis.</p></li>
+      <li><b>03</b><h3>Stebėk, kaip auga</h3><p>Apmokėtas pirkinys per tavo nuorodą ar kodą – dalis tau. Suskaičiuojame ir pervedame kartą per mėnesį.</p></li>
+    </ol>
+    <div class="p-who"><span>Kūrėjai</span><span>Treneriai</span><span>Muzikantai</span><span>Fotografai</span><span>Tatuiruočių meistrai</span><span>Renginių organizatoriai</span></div>
+  </div>
+</section>
+
+<section class="p-sec" id="paraiska">
+  <div class="wrap p-grid">
+    <div>
+      <div class="mono-label">// PARAIŠKA</div>
+      <h2>Prašyti prieigos</h2>
+      <p style="color:var(--muted);line-height:1.75;margin:0 0 20px;max-width:46ch">Sekėjų skaičius mums mažiau svarbus nei tai, ar tavo žmonės tavimi tiki. Jei tau artimas tamsus, tylus stilius su žinute – rašyk.</p>
+      <div class="p-faq">
+        <details><summary>Kiek gausiu?</summary><p>Sutartą procentą nuo pirkinio sumos, neskaičiuojant pristatymo. Lubų nėra.</p></details>
+        <details><summary>Kaip žinosit, kad pirkėjas – nuo manęs?</summary><p>Paspaudus tavo nuorodą, pirkėjo naršyklė ją prisimena 30 dienų. Apmokėtas užsakymas per tą laiką priskiriamas tau.</p></details>
+        <details><summary>O jei prekę grąžina?</summary><p>Tada už ją nemokame. Dalį įskaitome tik praėjus 14 dienų grąžinimo laikui.</p></details>
+        <details><summary>Kada pinigai?</summary><p>Kartą per mėnesį, pavedimu, kai susikaupia minimali suma.</p></details>
+        <details><summary>Ar galiu gauti džemperį?</summary><p>Aktyviems partneriams – taip. Geriausiai CYFRÔ parodo tas, kuris jį dėvi.</p></details>
+      </div>
+    </div>
+    <form class="p-form" id="pForm" novalidate>
+      <div><label for="pName">Vardas Pavardė</label><input id="pName" name="name" autocomplete="name" required></div>
+      <div><label for="pEmail">El. paštas</label><input id="pEmail" name="email" type="email" autocomplete="email" required></div>
+      <div><label for="pPlat">Pagrindinė platforma</label>
+        <select id="pPlat" name="platform" required><option value="">Pasirink</option><option>Instagram</option><option>TikTok</option><option>YouTube</option><option>Treneris / sporto klubas</option><option>Muzika / renginiai</option><option>Kita</option></select></div>
+      <div><label for="pUrl">Nuoroda į profilį ar puslapį</label><input id="pUrl" name="url" placeholder="pvz. instagram.com/tavo_vardas" required></div>
+      <div><label for="pAud">Sekėjų skaičius (apytiksliai)</label>
+        <select id="pAud" name="audience"><option>iki 1 000</option><option>1 000–10 000</option><option>10 000–50 000</option><option>50 000+</option></select></div>
+      <div><label for="pCode">Norimas kodas</label><input id="pCode" name="code" placeholder="pvz. TOMAS" maxlength="20"></div>
+      <div><label for="pMsg">Keli žodžiai apie tave (neprivaloma)</label><textarea id="pMsg" name="message"></textarea></div>
+      <label class="chk" style="text-transform:none;letter-spacing:0;font-size:12px"><input type="checkbox" id="pOk" required> Sutinku, kad CYFRÔ naudotų šiuos duomenis paraiškai peržiūrėti ir susisiekti su manimi.</label>
+      <button class="btn" type="submit" id="pBtn">Siųsti</button>
+      <div class="p-status" id="pStatus" role="status"></div>
+      <div class="p-link" id="pLink" hidden></div>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap footer-row">
+    <a class="wordmark" href="index.html" aria-label="Cyfrô"><b>CYFRÔ</b></a>
+    <div class="footer-links"><a href="taisykles">Taisyklės</a><a href="taisykles#privatumas">Privatumo politika</a><a href="partneriai.html">Partnerių programa</a></div>
+    <div class="copyright">© 2026 Cyfrô</div>
+  </div>
+</footer>
+
+<script src="assets/ref.js"></script>
+<script>
+{
+  const f = document.getElementById('pForm'), st = document.getElementById('pStatus'), btn = document.getElementById('pBtn'), box = document.getElementById('pLink');
+  const val = id => document.getElementById(id).value.trim();
+  const code = v => String(v || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
+  function say(m, err) { st.textContent = m; st.classList.toggle('err', !!err); }
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!val('pName')) return say('Įrašyk vardą ir pavardę.', true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val('pEmail'))) return say('Įrašyk galiojantį el. paštą.', true);
+    if (!val('pPlat')) return say('Pasirink platformą.', true);
+    if (!val('pUrl')) return say('Įrašyk nuorodą į savo profilį.', true);
+    if (!document.getElementById('pOk').checked) return say('Pažymėk sutikimą.', true);
+    btn.disabled = true; say('Siunčiama…');
+    const body = { name: val('pName'), email: val('pEmail'), platform: val('pPlat'), url: val('pUrl'), audience: val('pAud'), code: code(val('pCode')), message: val('pMsg') };
+    try {
+      const r = await fetch('/api/partner-apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.error) throw new Error(d.error || 'Nepavyko išsiųsti.');
+      say('Gauta. Atsakysime el. paštu.');
+      f.querySelectorAll('input,select,textarea').forEach(x => { x.disabled = true; });
+      if (body.code) { box.hidden = false; box.textContent = ''; const b = document.createElement('b'); b.textContent = location.origin + '/?ref=' + body.code; box.append('Po patvirtinimo tavo nuoroda: ', b); }
+    } catch (err) { say(err.message || 'Nepavyko išsiųsti. Bandyk dar kartą.', true); btn.disabled = false; }
+  });
+}
+</script>
+</body>
+</html>
