@@ -37,6 +37,11 @@
 .total b{font:700 20px var(--font-body);color:var(--cream)}
 .status{font-size:12px;min-height:18px;color:var(--acid)}
 .status.err{color:#ffb347}
+.dl{border:1px dashed var(--acid-deep,#3c6b17);padding:14px;display:flex;flex-direction:column;gap:10px}
+.dl-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dl-row .btn{width:auto;flex:1;padding:11px 12px}
+.dl-row label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.dl select{background:#000;color:var(--cream);border:1px solid var(--line);padding:8px;font:inherit;font-size:14px}
+.dl-info{font-size:11.5px;color:var(--muted);line-height:1.6}
 .legal{font-size:11.5px;color:var(--muted-2);margin:0;line-height:1.6}
 @media (max-width:600px){.views{grid-template-columns:minmax(0,1fr)}.views .view:nth-child(2){order:-1}.views .view:first-child{aspect-ratio:16/9}}
 @media (max-width:900px){
@@ -77,8 +82,8 @@
   <aside class="panel">
     <div class="field">
       <label for="txt">Tavo žodis</label>
-      <input type="text" id="txt" value="CYFRÔ" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
-      <div class="row2"><span id="cnt">5 / 12</span><button type="button" class="reseed" id="reseed">Kitas variantas</button></div>
+      <input type="text" id="txt" value="CYFRÔ" maxlength="20" autocomplete="off" spellcheck="false" autocapitalize="characters">
+      <div class="row2"><span id="cnt">5 / 20</span><button type="button" class="reseed" id="reseed">Kitas variantas</button></div>
     </div>
     <div class="field">
       <label>Dydis</label>
@@ -87,6 +92,12 @@
     <div class="total"><span>Džemperis su gobtuvu, juodas<br><small style="font-size:10.5px;color:var(--muted-2)">Premium · 500 g/m² · laisvo kirpimo</small></span><b>100 €</b></div>
     <button type="button" class="btn" id="addBtn">Į krepšelį</button>
     <div class="status" id="status" role="status"></div>
+    <div class="dl" id="dlBox" hidden>
+      <div class="mono-label">// failai siuvėjui (bandymui)</div>
+      <div class="dl-row"><label for="dlW">Plotis</label><select id="dlW"></select></div>
+      <div class="dl-row"><button type="button" class="btn ghost" id="dlDst">Atsisiųsti DST</button><button type="button" class="btn ghost" id="dlPng">Atsisiųsti PNG</button></div>
+      <div class="dl-info" id="dlInfo"></div>
+    </div>
     <p class="legal">Džemperis siuvinėjamas specialiai tau, todėl gamyba užtrunka 2–3 darbo dienas ilgiau. Pristatymą ir apmokėjimą pasirinksi krepšelyje.</p>
   </aside>
 </main>
@@ -103,7 +114,11 @@
   var stage=$('stage'),garment=$('garment'),sx=stage.getContext('2d'),gx=garment.getContext('2d');
   var tex=(function(){var t=document.createElement('canvas');t.width=t.height=120;var g=t.getContext('2d'),d=g.createImageData(120,120);for(var i=0;i<d.data.length;i+=4){var v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*14;}g.putImageData(d,0,0);return t;})();
 
-  function clean(v){return String(v||'').toUpperCase().replace(/[^\p{L}\p{N} ]/gu,'').slice(0,12);}
+  var MAX=20;
+  // raidės, skaičiai, tarpas ir ženklai
+  function clean(v){return Array.from(String(v||'').toUpperCase().replace(/[^\p{L}\p{N} ?!.,:;'"„“”‘’\-–—&@#*+\/()%€$=<>]/gu,'')).slice(0,MAX).join('');}
+  // ilgesniam tekstui – platesnis siuvinys (kad raidės nebūtų per smulkios)
+  function autoWidth(t){var n=Array.from(t).length;return n<=8?90:Math.min(120,Math.round(90+(n-8)*2.5));}
   function rebuild(){st.M=KyfroCipher.build(st.text,{size:200,seed:st.seed,color:CODE});st.G=KyfroCipher.build(st.text,{size:200,seed:st.seed,color:THREAD});render();}
   function fit(c){var r=Math.min(2,window.devicePixelRatio||1),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}}
   function fabricBg(x,W,H){x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,W,H);x.strokeStyle='rgba(156,255,61,.06)';x.lineWidth=1;for(var gx2=0;gx2<W;gx2+=Math.round(W/16)){x.beginPath();x.moveTo(gx2+.5,0);x.lineTo(gx2+.5,H);x.stroke();}for(var gy=0;gy<H;gy+=Math.round(W/16)){x.beginPath();x.moveTo(0,gy+.5);x.lineTo(W,gy+.5);x.stroke();}}
@@ -158,7 +173,7 @@
   }
   function status(m,err){$('status').textContent=m||'';$('status').classList.toggle('err',!!err);}
 
-  $('txt').addEventListener('input',function(e){var v=clean(e.target.value);if(v!==e.target.value)e.target.value=v;st.text=v;$('cnt').textContent=v.length+' / 12';st.seed=null;rebuild();});
+  $('txt').addEventListener('input',function(e){var v=clean(e.target.value);if(v!==e.target.value)e.target.value=v;st.text=v;$('cnt').textContent=Array.from(v).length+' / '+MAX;st.seed=null;rebuild();});
   $('reseed').addEventListener('click',function(){st.seed=Math.floor(Math.random()*1e9);rebuild();});
   $('foldR').addEventListener('input',function(e){st.fold=+e.target.value;stopPlay();render();});
   function stopPlay(){st.playing=false;$('play').textContent='Rodyti';}
@@ -182,7 +197,7 @@
     st.busy=true;this.disabled=true;status('Ruošiamas tavo šifras…');
     try{
       var out=await KyfroCipher.exportPNG(text,{width:1200,seed:st.seed,color:'#000000'}); // vaizdas: tik kontūrai, permatomas fonas
-      var emb=KyfroStitch.make(text,{widthMM:90,seed:st.seed}); // siuvinėjimo mašinos failas (DST, Tajima), ~90 mm pločio
+      var emb=KyfroStitch.make(text,{widthMM:autoWidth(text),seed:st.seed}); // siuvinėjimo mašinos failas (DST, Tajima), ~90 mm pločio
       var dstB64='';for(var i=0;i<emb.dst.length;i+=8192)dstB64+=String.fromCharCode.apply(null,emb.dst.subarray(i,i+8192));dstB64=btoa(dstB64);
       var prev=await previewJpg();
       var r=await fetch('/api/custom-upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({print:await dataUrl(out.blob),preview:await dataUrl(prev),dst:'data:application/octet-stream;base64,'+dstB64,dstInfo:{widthMM:Math.round(emb.widthMM*10)/10,heightMM:Math.round(emb.heightMM*10)/10,stitches:emb.count},text:text})});
@@ -196,6 +211,20 @@
       status('Pridėta. Atidarom krepšelį…');location.href='index.html#krepselis';
     }catch(e){status((e&&e.name!=='TypeError'&&e.message)||'Nepavyko susisiekti su serveriu. Bandyk dar kartą.',true);st.busy=false;this.disabled=false;}
   });
+
+  /* failai siuvėjui: rodoma tik su ?siuvejui nuorodos gale */
+  if(/[?&]siuvejui\b/.test(location.search)){
+    $('dlBox').hidden=false;
+    var sel=$('dlW');[0,60,70,80,90,100,110,120,140].forEach(function(w){var o=document.createElement('option');o.value=w;o.textContent=w?w+' mm':'Automatiškai';sel.appendChild(o);});
+    function fname(ext,w){var t=st.text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'SIFRAS';return 'CYFRO_'+t+'_'+w+'mm.'+ext;}
+    function save(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}
+    function curW(){return +sel.value||autoWidth(st.text.trim());}
+    $('dlDst').addEventListener('click',function(){var t=st.text.trim();if(!t)return status('Įrašyk žodį.',true);
+      var w=curW(),e=KyfroStitch.make(t,{widthMM:w,seed:st.seed});save(new Blob([e.dst],{type:'application/octet-stream'}),fname('dst',w));
+      $('dlInfo').textContent='DST (Tajima): '+(Math.round(e.widthMM*10)/10)+' × '+(Math.round(e.heightMM*10)/10)+' mm, '+e.count+' dygsnių, 1 spalva.';});
+    $('dlPng').addEventListener('click',async function(){var t=st.text.trim();if(!t)return status('Įrašyk žodį.',true);
+      var o=await KyfroCipher.exportPNG(t,{width:2400,seed:st.seed,color:'#000000'});save(o.blob,fname('png',curW()));});
+  }
 
   window.__kyfroGarment=function(c,f){drawGarment(c.getContext('2d'),c.width,c.height,f);};
   KyfroCipher.ready().then(rebuild);
