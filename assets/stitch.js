@@ -126,6 +126,21 @@
     return out;
   }
 
+  // Chaikin glotninimas: nuima pikselių laiptelius, kad atlaso kraštas būtų lygus
+  function chaikin(pts, closed, it) {
+    for (var r = 0; r < it; r++) {
+      var out = [], n = pts.length;
+      if (!closed) out.push(pts[0]);
+      for (var i = 0; i < (closed ? n : n - 1); i++) {
+        var a = pts[i], b = pts[(i + 1) % n];
+        out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      if (!closed) out.push(pts[n - 1]);
+      pts = out;
+    }
+    return pts;
+  }
+
   /* ---------- dygsniai ---------- */
   function make(text, opts) {
     opts = opts || {};
@@ -160,18 +175,19 @@
       return y;
     }
 
-    var satin = Math.max(opts.satinMM || 1.2, 0.038 * M.U / 10) * 10;  // vienetais (0,1 mm)
-    var density = (opts.densityMM || 0.4) * 10;
+    var satin = Math.max(opts.satinMM || 1.6, 0.038 * M.U / 10) * 10;  // vienetais (0,1 mm)
+    var density = (opts.densityMM || 0.3) * 10;   // tankus atlasas: dygsnis kas 0,3 mm
     var pieces = [];
     contours(mask, W, H).forEach(function (l) {
       splitAtCuts(l, cutYs).forEach(function (pc) {
-        if (pc.closed) { var c = rdp(pc.pts, 0.9); if (c.length > 3 && perimeter(c) > 30) pieces.push({ closed: true, pts: resample(c, density), und: resample(c, 25) }); }
-        else { var o = rdp(pc.pts, 0.9); if (o.length > 1 && lengthOpen(o) > 8) pieces.push({ closed: false, pts: resampleOpen(o, density), und: resampleOpen(o, 25) }); }
+        if (pc.closed) { var c = rdp(chaikin(pc.pts, true, 3), 1.2); if (c.length > 3 && perimeter(c) > 30) pieces.push({ closed: true, pts: resample(c, density), und: resample(c, 25) }); }
+        else { var o = rdp(chaikin(pc.pts, false, 3), 1.2); if (o.length > 1 && lengthOpen(o) > 8) pieces.push({ closed: false, pts: resampleOpen(o, density), und: resampleOpen(o, 25) }); }
       });
     });
     pieces.forEach(function (pc) {
-      if (pc.closed) { pc.nn = normals(pc.pts, 2); pc.un = normals(pc.und, 1); }
-      else { pc.nn = normalsOpen(pc.pts, 2); pc.un = normalsOpen(pc.und, 1); }
+      var sp2 = Math.max(2, Math.round(8 / density));  // normalė vidurkinama per ~1,6 mm
+      if (pc.closed) { pc.nn = normals(pc.pts, sp2); pc.un = normals(pc.und, 1); }
+      else { pc.nn = normalsOpen(pc.pts, sp2); pc.un = normalsOpen(pc.und, 1); }
     });
 
     // tvarka: artimiausias kaimynas
@@ -209,7 +225,7 @@
       if (f === STITCH) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
     }
     seq.forEach(function (P) {
-      var pts = P.pts, nn = P.nn, und = P.und, un = P.un, off = satin / 2;
+      var pts = P.pts, nn = P.nn, und = P.und, un = P.un, off = satin / 2, zz = satin >= 14;
       function sp(q, n, d) { return [q[0] + n[0] * d, clampY(q[1], q[1] + n[1] * d)]; }
       // perėjimas: nukirpti ir peršokti
       if (!first) push(0, 0, TRIM);
@@ -218,6 +234,8 @@
       if (P.closed) {
         // apatinis dygsnis per juostos vidurį
         for (var u = 1; u <= und.length; u++) { var k = u % und.length, a = sp(und[k], un[k], off); push(a[0], a[1], STITCH); }
+        // zigzag pagrindas (pakelia atlasą, kad būtų standus ir iškilus)
+        if (zz) for (var z0 = 0; z0 <= und.length * 2; z0++) { var kz = (z0 >> 1) % und.length, zp = sp(und[kz], un[kz], z0 % 2 ? satin * 0.85 : satin * 0.15); push(zp[0], zp[1], STITCH); }
         // atlasinis zigzagas: kontūras (truputį į vidų) <-> išorinis kraštas
         for (var s = 0; s <= pts.length; s++) {
           var q = pts[s % pts.length], n = nn[s % pts.length], z = s % 2 === 0 ? sp(q, n, -1) : sp(q, n, satin);
@@ -226,7 +244,10 @@
       } else {
         // atvira linija: apatinis dygsnis pirmyn, atlasas atgal (baigiasi ten, kur prasidėjo)
         for (var u2 = 1; u2 < und.length; u2++) { var b = sp(und[u2], un[u2], off); push(b[0], b[1], STITCH); }
-        for (var s2 = pts.length - 1, t = 0; s2 >= 0; s2--, t++) {
+        var back = true;
+        if (zz) { for (var z1 = (und.length - 1) * 2 + 1; z1 >= 0; z1--) { var kk = z1 >> 1, zq = sp(und[kk], un[kk], z1 % 2 ? satin * 0.85 : satin * 0.15); push(zq[0], zq[1], STITCH); } back = false; }
+        for (var t = 0; t < pts.length; t++) {
+          var s2 = back ? pts.length - 1 - t : t;
           var z2 = t % 2 === 0 ? sp(pts[s2], nn[s2], -1) : sp(pts[s2], nn[s2], satin);
           push(z2[0], z2[1], STITCH);
         }
