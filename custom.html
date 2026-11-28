@@ -82,8 +82,8 @@
   <aside class="panel">
     <div class="field">
       <label for="txt">Tavo žodis</label>
-      <input type="text" id="txt" value="CYFRÔ" maxlength="20" autocomplete="off" spellcheck="false" autocapitalize="characters">
-      <div class="row2"><span id="cnt">5 / 20</span><button type="button" class="reseed" id="reseed">Kitas variantas</button></div>
+      <input type="text" id="txt" value="CYFRÔ" maxlength="16" autocomplete="off" spellcheck="false" autocapitalize="characters">
+      <div class="row2"><span id="cnt">5 / 16</span><button type="button" class="reseed" id="reseed">Kitas variantas</button></div>
     </div>
     <div class="field">
       <label>Dydis</label>
@@ -114,7 +114,7 @@
   var stage=$('stage'),garment=$('garment'),sx=stage.getContext('2d'),gx=garment.getContext('2d');
   var tex=(function(){var t=document.createElement('canvas');t.width=t.height=120;var g=t.getContext('2d'),d=g.createImageData(120,120);for(var i=0;i<d.data.length;i+=4){var v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*14;}g.putImageData(d,0,0);return t;})();
 
-  var MAX=20;
+  var MAX=16;
   // raidės, skaičiai, tarpas ir ženklai
   function clean(v){return Array.from(String(v||'').toUpperCase().replace(/[^\p{L}\p{N} ?!.,:;'"„“”‘’\-–—&@#*+\/()%€$=<>]/gu,'')).slice(0,MAX).join('');}
   // ilgesniam tekstui – platesnis siuvinys (kad raidės nebūtų per smulkios)
