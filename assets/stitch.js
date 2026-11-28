@@ -1,7 +1,7 @@
 /* Cyfro siuvinėjimo failas (.DST, Tajima) tiesiai iš šifratoriaus.
    Šifro forma -> kontūrai (marching squares) -> atlasinis (satin) dygsnis už kontūro
    su apatiniu (underlay) dygsniu -> DST. 1 vienetas = 0,1 mm.
-   API: KyfroStitch.make(text, { widthMM, seed, satinMM }) ->
+   API: KyfroStitch.make(text, { widthMM, seed, satinMM, gapMM }) ->
         { dst: Uint8Array, stitches: [[x,y,flag]], widthMM, heightMM, count }
    Reikia cipher.js (KyfroCipher.build). */
 (function (root) {
@@ -85,6 +85,47 @@
     return out;
   }
 
+  // atviros linijos versijos (be apsisukimo)
+  function resampleOpen(line, step) {
+    var out = [], carry = 0;
+    for (var i = 0; i < line.length - 1; i++) {
+      var a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = carry;
+      while (t < L) { out.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]); t += step; }
+      carry = t - L;
+    }
+    out.push(line[line.length - 1].slice());
+    return out;
+  }
+  function normalsOpen(pts, span) {
+    var n = pts.length, out = [];
+    for (var i = 0; i < n; i++) {
+      var a = pts[Math.max(0, i - span)], b = pts[Math.min(n - 1, i + span)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      out.push([dy / L, -dx / L]);
+    }
+    return out;
+  }
+  function lengthOpen(l) { var p = 0; for (var i = 1; i < l.length; i++) p += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return p; }
+
+  // Kontūrą perkerpa ties lenkimo linijomis: horizontalūs kraštai ties tarpu išmetami,
+  // todėl juostų kontūrai lieka atviri ir vizualiai tęsiasi per tarpą.
+  function splitAtCuts(loop, cutYs) {
+    function onCut(p) { for (var i = 0; i < cutYs.length; i++) if (Math.abs(p[1] - cutYs[i]) < 0.3) return cutYs[i]; return null; }
+    var n = loop.length, isCut = [], any = false;
+    for (var i = 0; i < n; i++) {
+      var a = onCut(loop[i]), b = onCut(loop[(i + 1) % n]);
+      isCut.push(a !== null && a === b); if (isCut[i]) any = true;
+    }
+    if (!any) return [{ pts: loop, closed: true }];
+    var start = isCut.indexOf(true), out = [], cur = null;
+    for (var k = 1; k <= n; k++) {
+      var i = (start + k) % n;
+      if (isCut[i]) { if (cur && cur.length > 1) out.push({ pts: cur, closed: false }); cur = null; }
+      else { if (!cur) cur = [loop[i]]; cur.push(loop[(i + 1) % n]); }
+    }
+    if (cur && cur.length > 1) out.push({ pts: cur, closed: false });
+    return out;
+  }
+
   /* ---------- dygsniai ---------- */
   function make(text, opts) {
     opts = opts || {};
@@ -99,52 +140,105 @@
     var mask = new Uint8Array(W * H);
     for (var i = 0; i < W * H; i++) mask[i] = data[4 * i + 3] > 127 ? 1 : 0;
 
+    // Lenkimo linijos: 4 juostos (viršutinis tekstas | hieroglifas | hieroglifas | apatinis tekstas).
+    // Ties juostų sandūra paliekamas tarpas be dygsnių, kad medžiaga lankstytųsi.
+    var gap = Math.max(0, (opts.gapMM == null ? 1 : opts.gapMM) * 10), cutYs = [], bands = [];
+    if (gap > 0) {
+      [M.bandTop, M.bandBot].forEach(function (yc) {
+        var r0 = Math.max(0, Math.round(yc - gap / 2)), r1 = Math.min(H, Math.round(yc + gap / 2));
+        for (var yy = r0; yy < r1; yy++) mask.fill(0, yy * W, yy * W + W);
+        cutYs.push(r0 - 0.5, r1 - 0.5); bands.push([r0 - 0.5, r1 - 0.5]);
+      });
+    }
+    // atlaso kraštas negali įlįsti į lenkimo tarpą
+    function clampY(yBase, y) {
+      for (var b = 0; b < bands.length; b++) {
+        var g0 = bands[b][0], g1 = bands[b][1];
+        if (yBase <= g0 && y > g0) return g0;
+        if (yBase >= g1 && y < g1) return g1;
+      }
+      return y;
+    }
+
     var satin = Math.max(opts.satinMM || 1.2, 0.038 * M.U / 10) * 10;  // vienetais (0,1 mm)
     var density = (opts.densityMM || 0.4) * 10;
-    var loops = contours(mask, W, H)
-      .map(function (l) { return rdp(l, 0.9); })
-      .filter(function (l) { return l.length > 3 && perimeter(l) > 30; });
+    var pieces = [];
+    contours(mask, W, H).forEach(function (l) {
+      splitAtCuts(l, cutYs).forEach(function (pc) {
+        if (pc.closed) { var c = rdp(pc.pts, 0.9); if (c.length > 3 && perimeter(c) > 30) pieces.push({ closed: true, pts: resample(c, density), und: resample(c, 25) }); }
+        else { var o = rdp(pc.pts, 0.9); if (o.length > 1 && lengthOpen(o) > 8) pieces.push({ closed: false, pts: resampleOpen(o, density), und: resampleOpen(o, 25) }); }
+      });
+    });
+    pieces.forEach(function (pc) {
+      if (pc.closed) { pc.nn = normals(pc.pts, 2); pc.un = normals(pc.und, 1); }
+      else { pc.nn = normalsOpen(pc.pts, 2); pc.un = normalsOpen(pc.und, 1); }
+    });
 
     // tvarka: artimiausias kaimynas
     var stitches = [], cur = [0, 0], first = true, minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
-    var left = loops.slice();
+    var left = pieces.slice();
     var seq = [];
+    function rot(a, j) { return a.slice(j).concat(a.slice(0, j)); }
     while (left.length) {
-      var bi = 0, bj = 0, bd = 1e18;
-      for (var li = 0; li < left.length; li++) for (var pj = 0; pj < left[li].length; pj += 4) {
-        var d = Math.hypot(left[li][pj][0] - cur[0], left[li][pj][1] - cur[1]);
-        if (d < bd) { bd = d; bi = li; bj = pj; }
+      var bi = 0, bj = 0, bd = 1e18, brev = false;
+      for (var li = 0; li < left.length; li++) {
+        var P = left[li];
+        if (P.closed) {
+          for (var pj = 0; pj < P.und.length; pj++) { var d = Math.hypot(P.und[pj][0] - cur[0], P.und[pj][1] - cur[1]); if (d < bd) { bd = d; bi = li; bj = pj; brev = false; } }
+        } else {
+          var e0 = P.und[0], e1 = P.und[P.und.length - 1];
+          var d0 = Math.hypot(e0[0] - cur[0], e0[1] - cur[1]), d1 = Math.hypot(e1[0] - cur[0], e1[1] - cur[1]);
+          if (d0 < bd) { bd = d0; bi = li; bj = 0; brev = false; }
+          if (d1 < bd) { bd = d1; bi = li; bj = 0; brev = true; }
+        }
       }
-      var L = left.splice(bi, 1)[0]; L = L.slice(bj).concat(L.slice(0, bj));
-      seq.push(L); cur = L[0];
+      var Q = left.splice(bi, 1)[0];
+      if (Q.closed && bj) {
+        var f = bj / Q.und.length, pk = Math.round(f * Q.pts.length) % Q.pts.length;
+        Q = { closed: true, und: rot(Q.und, bj), un: rot(Q.un, bj), pts: rot(Q.pts, pk), nn: rot(Q.nn, pk) };
+      }
+      if (!Q.closed && brev) {
+        // apsukus kryptį normalės išlieka tos pačios (išorė lieka išore)
+        Q = { closed: false, und: Q.und.slice().reverse(), un: Q.un.slice().reverse(), pts: Q.pts.slice().reverse(), nn: Q.nn.slice().reverse() };
+      }
+      seq.push(Q); cur = Q.closed ? Q.und[0] : Q.pts[0];
     }
 
     function push(x, y, f) {
       stitches.push([x, y, f]);
       if (f === STITCH) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
     }
-    seq.forEach(function (loop) {
-      var pts = resample(loop, density), nn = normals(pts, 2);
-      var und = resample(loop, 25), un = normals(und, 1), off = satin / 2;
+    seq.forEach(function (P) {
+      var pts = P.pts, nn = P.nn, und = P.und, un = P.un, off = satin / 2;
+      function sp(q, n, d) { return [q[0] + n[0] * d, clampY(q[1], q[1] + n[1] * d)]; }
       // perėjimas: nukirpti ir peršokti
       if (!first) push(0, 0, TRIM);
-      push(und[0][0] + un[0][0] * off, und[0][1] + un[0][1] * off, JUMP);
+      var s0 = sp(und[0], un[0], off); push(s0[0], s0[1], JUMP);
       first = false;
-      // apatinis dygsnis per juostos vidurį
-      for (var u = 1; u <= und.length; u++) { var k = u % und.length; push(und[k][0] + un[k][0] * off, und[k][1] + un[k][1] * off, STITCH); }
-      // atlasinis zigzagas: kontūras (truputį į vidų) <-> išorinis kraštas
-      for (var s = 0; s <= pts.length; s++) {
-        var q = pts[s % pts.length], n = nn[s % pts.length];
-        if (s % 2 === 0) push(q[0] - n[0] * 1, q[1] - n[1] * 1, STITCH);
-        else push(q[0] + n[0] * satin, q[1] + n[1] * satin, STITCH);
+      if (P.closed) {
+        // apatinis dygsnis per juostos vidurį
+        for (var u = 1; u <= und.length; u++) { var k = u % und.length, a = sp(und[k], un[k], off); push(a[0], a[1], STITCH); }
+        // atlasinis zigzagas: kontūras (truputį į vidų) <-> išorinis kraštas
+        for (var s = 0; s <= pts.length; s++) {
+          var q = pts[s % pts.length], n = nn[s % pts.length], z = s % 2 === 0 ? sp(q, n, -1) : sp(q, n, satin);
+          push(z[0], z[1], STITCH);
+        }
+      } else {
+        // atvira linija: apatinis dygsnis pirmyn, atlasas atgal (baigiasi ten, kur prasidėjo)
+        for (var u2 = 1; u2 < und.length; u2++) { var b = sp(und[u2], un[u2], off); push(b[0], b[1], STITCH); }
+        for (var s2 = pts.length - 1, t = 0; s2 >= 0; s2--, t++) {
+          var z2 = t % 2 === 0 ? sp(pts[s2], nn[s2], -1) : sp(pts[s2], nn[s2], satin);
+          push(z2[0], z2[1], STITCH);
+        }
       }
     });
     push(0, 0, TRIM);
     // centruojam ties (0,0)
     var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     stitches.forEach(function (s) { if (s[2] !== TRIM) { s[0] -= cx; s[1] -= cy; } });
+    var gapsMM = bands.map(function (g) { return [(g[0] - cy) / 10, (g[1] - cy) / 10]; });
     var dst = writeDST(stitches, 'CYFRO ' + String(text).toUpperCase().slice(0, 10));
-    return { dst: dst, stitches: stitches, widthMM: (maxX - minX) / 10, heightMM: (maxY - minY) / 10, count: stitches.filter(function (s) { return s[2] === STITCH; }).length };
+    return { dst: dst, stitches: stitches, widthMM: (maxX - minX) / 10, heightMM: (maxY - minY) / 10, count: stitches.filter(function (s) { return s[2] === STITCH; }).length, gapsMM: gapsMM };
   }
 
   function bbox(c) {
