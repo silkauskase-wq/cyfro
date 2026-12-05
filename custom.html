@@ -95,7 +95,7 @@
     <div class="dl" id="dlBox" hidden>
       <div class="mono-label">// failai siuvėjui (bandymui)</div>
       <div class="dl-row"><label for="dlW">Plotis</label><select id="dlW"></select><label for="dlS">Linija</label><select id="dlS"><option value="1.2">1,2 mm</option><option value="1.6" selected>1,6 mm</option><option value="2">2,0 mm</option><option value="2.5">2,5 mm</option></select></div>
-      <div class="dl-row"><button type="button" class="btn ghost" id="dlDst">Atsisiųsti DST</button><button type="button" class="btn ghost" id="dlPng">Atsisiųsti PNG</button></div>
+      <div class="dl-row"><button type="button" class="btn ghost" id="dlDst">Atsisiųsti DST</button><button type="button" class="btn ghost" id="dlSvg">Atsisiųsti SVG (vektorius)</button><button type="button" class="btn ghost" id="dlPng">Atsisiųsti PNG</button></div>
       <div class="dl-info" id="dlInfo"></div>
     </div>
     <p class="legal">Džemperis siuvinėjamas specialiai tau, todėl gamyba užtrunka 2–3 darbo dienas ilgiau. Pristatymą ir apmokėjimą pasirinksi krepšelyje.</p>
@@ -222,6 +222,10 @@
     $('dlDst').addEventListener('click',function(){var t=st.text.trim();if(!t)return status('Įrašyk žodį.',true);
       var w=curW(),sm=+$('dlS').value,e=KyfroStitch.make(t,{widthMM:w,seed:st.seed,satinMM:sm});save(new Blob([e.dst],{type:'application/octet-stream'}),fname('dst',w).replace('.dst','_'+String(sm).replace('.',',')+'lin.dst'));
       $('dlInfo').textContent='DST (Tajima): '+(Math.round(e.widthMM*10)/10)+' × '+(Math.round(e.heightMM*10)/10)+' mm, '+e.count+' dygsnių, linija '+sm+' mm, 1 spalva.';});
+    $('dlSvg').addEventListener('click',function(){var t=st.text.trim();if(!t)return status('Įrašyk žodį.',true);
+      var w=curW(),sm=+$('dlS').value,v=KyfroStitch.svg(t,{widthMM:w,seed:st.seed,lineMM:sm});
+      save(new Blob([v.svg],{type:'image/svg+xml'}),fname('svg',w).replace('.svg','_'+String(sm).replace('.',',')+'lin.svg'));
+      $('dlInfo').textContent='SVG (vektorius): '+(Math.round(v.widthMM*10)/10)+' × '+(Math.round(v.heightMM*10)/10)+' mm tikru dydžiu, linija '+sm+' mm, lenkimo tarpai 1 mm.';});
     $('dlPng').addEventListener('click',async function(){var t=st.text.trim();if(!t)return status('Įrašyk žodį.',true);
       var o=await KyfroCipher.exportPNG(t,{width:2400,seed:st.seed,color:'#000000'});save(o.blob,fname('png',curW()));});
   }

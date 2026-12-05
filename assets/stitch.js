@@ -142,6 +142,71 @@
   }
 
   /* ---------- dygsniai ---------- */
+  /* ---------- vektorinis failas (SVG) ----------
+     Matoma siūlo linija (kontūras aplink raides) kaip užpildytos formos, tikru dydžiu milimetrais.
+     Ties lenkimo linijomis – tarpas, kaip ir DST faile. */
+  function svg(text, opts) {
+    opts = opts || {};
+    var widthMM = opts.widthMM || 90, lineMM = opts.lineMM || 1.6;
+    var probe = root.KyfroCipher.build(text, { size: 200, seed: opts.seed });
+    if (!probe) throw new Error('Nėra teksto');
+    var bb = bbox(probe.shape);
+    var SC = 20;  // 1 px = 0,05 mm (dvigubai tiksliau nei DST)
+    var size = Math.round(200 * (widthMM * SC) / Math.max(1, bb.w));
+    var M = root.KyfroCipher.build(text, { size: size, seed: opts.seed });
+    var sh = M.shape, W = sh.width, H = sh.height, data = sh.getContext('2d').getImageData(0, 0, W, H).data;
+    var S = new Uint8Array(W * H), i;
+    for (i = 0; i < W * H; i++) S[i] = data[4 * i + 3] > 127 ? 1 : 0;
+    // smulkūs formos trupiniai (< 1 mm²) išmetami – siūlu jų neišsiuvinėsi
+    var lab = new Int32Array(W * H), stack = [];
+    for (i = 0; i < W * H; i++) if (S[i] && !lab[i]) {
+      var comp = [i]; lab[i] = 1; stack.push(i);
+      while (stack.length) { var k = stack.pop(), x = k % W, y = (k - x) / W;
+        [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(function (q) { if (q[0] >= 0 && q[0] < W && q[1] >= 0 && q[1] < H) { var j = q[1] * W + q[0]; if (S[j] && !lab[j]) { lab[j] = 1; stack.push(j); comp.push(j); } } }); }
+      if (comp.length < SC * SC) comp.forEach(function (j) { S[j] = 0; });
+    }
+    // siūlo linija = formos kontūras į išorę lineMM storio (atstumo transformacija)
+    // tikslus euklidinis atstumas (Felzenszwalb), kad lenkimai būtų apvalūs, ne kampuoti
+    var INF = 1e20, D = new Float64Array(W * H), x, y;
+    function edt1(f, n) {
+      var d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1), k = 0, q, s2;
+      v[0] = 0; z[0] = -INF; z[1] = INF;
+      for (q = 1; q < n; q++) {
+        do { var r = v[k]; s2 = ((f[q] + q * q) - (f[r] + r * r)) / (2 * q - 2 * r); } while (s2 <= z[k] && --k >= 0);
+        k++; v[k] = q; z[k] = s2; z[k + 1] = INF;
+      }
+      for (k = 0, q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+      return d;
+    }
+    for (i = 0; i < W * H; i++) D[i] = S[i] ? 0 : INF;
+    var col = new Float64Array(H), row = new Float64Array(W), r1;
+    for (x = 0; x < W; x++) { for (y = 0; y < H; y++) col[y] = D[y * W + x]; r1 = edt1(col, H); for (y = 0; y < H; y++) D[y * W + x] = r1[y]; }
+    for (y = 0; y < H; y++) { for (x = 0; x < W; x++) row[x] = D[y * W + x]; r1 = edt1(row, W); for (x = 0; x < W; x++) D[y * W + x] = r1[x]; }
+    var mask = new Uint8Array(W * H), lw2 = (lineMM * SC) * (lineMM * SC);
+    for (i = 0; i < W * H; i++) mask[i] = (!S[i] && D[i] <= lw2) ? 1 : 0;
+    var gap = Math.max(0, (opts.gapMM == null ? 1 : opts.gapMM) * SC);
+    if (gap > 0) [M.bandTop, M.bandBot].forEach(function (yc) {
+      var r0 = Math.max(0, Math.round(yc - gap / 2)), r1 = Math.min(H, Math.round(yc + gap / 2));
+      for (var yy = r0; yy < r1; yy++) mask.fill(0, yy * W, yy * W + W);
+    });
+    var loops = contours(mask, W, H).map(function (l) { return rdp(chaikin(l, true, 3), 0.5); })
+      .filter(function (l) {
+        if (l.length < 3 || perimeter(l) < 12) return false;
+        var A = 0; for (var i = 0; i < l.length; i++) { var p = l[i], q = l[(i + 1) % l.length]; A += p[0] * q[1] - q[0] * p[1]; }
+        return Math.abs(A) / perimeter(l) > 6;   // išmetami ploni likučiai (< ~0,6 mm storio), kurių siūlu neišsiuvinėsi
+      });
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    loops.forEach(function (l) { l.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
+    var f = function (v) { return (v / SC).toFixed(2).replace(/\.?0+$/, ''); };
+    var d = loops.map(function (l) { return 'M' + l.map(function (p) { return f(p[0] - x0) + ' ' + f(p[1] - y0); }).join('L') + 'Z'; }).join('');
+    var wmm = (x1 - x0) / SC, hmm = (y1 - y0) / SC;
+    var out = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + wmm.toFixed(2) + 'mm" height="' + hmm.toFixed(2) + 'mm" viewBox="0 0 ' + wmm.toFixed(2) + ' ' + hmm.toFixed(2) + '">\n' +
+      '<!-- CYFRO sifras: ' + String(text).replace(/--/g, '- -').replace(/[<>&]/g, '') + ' | ' + wmm.toFixed(1) + ' x ' + hmm.toFixed(1) + ' mm | linija ' + lineMM + ' mm | lenkimo tarpai ' + (gap / SC) + ' mm -->\n' +
+      '<path fill="#000000" fill-rule="evenodd" d="' + d + '"/>\n</svg>\n';
+    return { svg: out, widthMM: wmm, heightMM: hmm };
+  }
+
   function make(text, opts) {
     opts = opts || {};
     var widthMM = opts.widthMM || 90;
@@ -323,5 +388,5 @@
     return out;
   }
 
-  root.KyfroStitch = { make: make, writeDST: writeDST };
+  root.KyfroStitch = { make: make, writeDST: writeDST, svg: svg };
 })(window);
