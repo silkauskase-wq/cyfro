@@ -234,6 +234,8 @@
   // ?zodis=ŽODIS – atidaro su įrašytu žodžiu
   (function(){var m=/[?&]zodis=([^&]*)/.exec(location.search);if(!m)return;var v='';try{v=clean(decodeURIComponent(m[1].replace(/\+/g,' ')));}catch(e){}
     if(v){st.text=v;$('txt').value=v;$('cnt').textContent=Array.from(v).length+' / '+MAX;}})();
+  // ?variantas=SKAIČIUS – tas pats šifro variantas, kaip užsakyme
+  (function(){var m=/[?&]variantas=(\d+)/.exec(location.search);if(m)st.seed=+m[1];})();
   KyfroCipher.ready().then(rebuild);
 })();
 </script>
