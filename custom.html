@@ -118,8 +118,8 @@
   // raidės, skaičiai, tarpas ir ženklai
   function clean(v){return Array.from(String(v||'').toUpperCase().replace(/[^\p{L}\p{N} ?!.,:;'"„“”‘’\-–—&@#*+\/()%€$=<>]/gu,'')).slice(0,MAX).join('');}
   // ilgesniam tekstui – platesnis siuvinys (kad raidės nebūtų per smulkios)
-  function autoWidth(t){var n=Array.from(t).length;return n<=8?90:Math.min(120,Math.round(90+(n-8)*2.5));}
-  function rebuild(){st.M=KyfroCipher.build(st.text,{size:200,seed:st.seed,color:CODE});st.G=KyfroCipher.build(st.text,{size:200,seed:st.seed,color:THREAD});render();}
+  function autoWidth(t){var n=Array.from(t).length;return n<=8?100:Math.min(125,Math.round(100+(n-8)*2.5));}
+  function rebuild(){st.sp=st.text.trim()?KyfroStitch.spacingFor(st.text,autoWidth(st.text.trim()),1.6,st.seed):0.11;st.M=KyfroCipher.build(st.text,{size:200,seed:st.seed,color:CODE,spacing:st.sp});st.G=KyfroCipher.build(st.text,{size:200,seed:st.seed,color:THREAD,spacing:st.sp});render();}
   function fit(c){var r=Math.min(2,window.devicePixelRatio||1),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}}
   function fabricBg(x,W,H){x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,W,H);x.strokeStyle='rgba(156,255,61,.06)';x.lineWidth=1;for(var gx2=0;gx2<W;gx2+=Math.round(W/16)){x.beginPath();x.moveTo(gx2+.5,0);x.lineTo(gx2+.5,H);x.stroke();}for(var gy=0;gy<H;gy+=Math.round(W/16)){x.beginPath();x.moveTo(0,gy+.5);x.lineTo(W,gy+.5);x.stroke();}}
 
@@ -144,8 +144,8 @@
       var G0=st.G||st.M;
       if(G0){
         // šifras piešiamas ekrano raiška (ne mažinamas iš didelio), linija ne plonesnė nei ~1,7 px
-        var dw=180*k,ratio=G0.W/200,U=dw/ratio,lw=Math.max(0.038,1.4/U),key=st.text+'|'+st.seed+'|'+Math.round(dw);
-        if(!st.GS||st.GSkey!==key){st.GS=KyfroCipher.build(st.text,{size:U,seed:st.seed,color:THREAD,lineW:lw});st.GSkey=key;}
+        var dw=200*k,ratio=G0.W/200,U=dw/ratio,lw=Math.max(0.038,1.4/U),key=st.text+'|'+st.seed+'|'+Math.round(dw)+'|'+st.sp;
+        if(!st.GS||st.GSkey!==key){st.GS=KyfroCipher.build(st.text,{size:U,seed:st.seed,color:THREAD,lineW:lw,spacing:st.sp});st.GSkey=key;}
         var GS=st.GS;if(GS){var dh=dw*GS.H/GS.W,cx=(561-CX0)*k,cy=(505-CY0)*k;
           x.save();x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=Math.max(1,k*2);x.shadowOffsetY=Math.max(.5,k*1.2);
           KyfroCipher.draw(x,GS,fold,cx-dw/2,cy-dh/2,dw);x.restore();}
@@ -196,7 +196,7 @@
     if(!st.size)return status('Pasirink dydį.',true);
     st.busy=true;this.disabled=true;status('Ruošiamas tavo šifras…');
     try{
-      var out=await KyfroCipher.exportPNG(text,{width:1200,seed:st.seed,color:'#000000'}); // vaizdas: tik kontūrai, permatomas fonas
+      var out=await KyfroCipher.exportPNG(text,{width:1200,seed:st.seed,color:'#000000',spacing:st.sp}); // vaizdas: tik kontūrai, permatomas fonas
       var emb=KyfroStitch.make(text,{widthMM:autoWidth(text),seed:st.seed}); // siuvinėjimo mašinos failas (DST, Tajima), ~90 mm pločio
       var dstB64='';for(var i=0;i<emb.dst.length;i+=8192)dstB64+=String.fromCharCode.apply(null,emb.dst.subarray(i,i+8192));dstB64=btoa(dstB64);
       var prev=await previewJpg();
@@ -227,7 +227,7 @@
       save(new Blob([v.svg],{type:'image/svg+xml'}),fname('svg',w).replace('.svg','_'+String(sm).replace('.',',')+'lin.svg'));
       $('dlInfo').textContent='SVG (vektorius): '+(Math.round(v.widthMM*10)/10)+' × '+(Math.round(v.heightMM*10)/10)+' mm tikru dydžiu, linija '+sm+' mm, lenkimo tarpai 1 mm.';});
     $('dlPng').addEventListener('click',async function(){var t=st.text.trim();if(!t)return status('Įrašyk žodį.',true);
-      var o=await KyfroCipher.exportPNG(t,{width:2400,seed:st.seed,color:'#000000'});save(o.blob,fname('png',curW()));});
+      var o=await KyfroCipher.exportPNG(t,{width:2400,seed:st.seed,color:'#000000',spacing:KyfroStitch.spacingFor(t,curW(),+$('dlS').value,st.seed)});save(o.blob,fname('png',curW()));});
   }
 
   window.__kyfroGarment=function(c,f){drawGarment(c.getContext('2d'),c.width,c.height,f);};

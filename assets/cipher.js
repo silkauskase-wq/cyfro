@@ -112,7 +112,7 @@
     var lineW = (opts.lineW || 0.038) * U;    // kontūro storis
     var seed = opts.seed != null ? opts.seed : hashText(text);
     var r = rng(seed * 31 + 7);
-    var spacing = 0.16 * U;
+    var spacing = (opts.spacing == null ? 0.11 : opts.spacing) * U;   // tarpas tarp raidžių
 
     var m = cv(10, 10).getContext('2d');
     m.font = U + 'px "' + FONT + '"';
@@ -178,10 +178,10 @@
   function exportPNG(text, opts) {
     opts = opts || {};
     var target = opts.width || 1200;
-    var probe = build(text, { size: 200, seed: opts.seed });
+    var probe = build(text, { size: 200, seed: opts.seed, spacing: opts.spacing });
     if (!probe) return Promise.reject(new Error('Nėra teksto'));
     var size = Math.round(200 * target / probe.W);
-    var M = build(text, { size: size, seed: opts.seed, color: opts.color || '#000000' });
+    var M = build(text, { size: size, seed: opts.seed, spacing: opts.spacing, color: opts.color || '#000000' });
     var c = M.art, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     var x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
     for (var y = 0; y < c.height; y++) for (var x = 0; x < c.width; x++) {

@@ -142,18 +142,32 @@
   }
 
   /* ---------- dygsniai ---------- */
+  /* Tarpas tarp raidžių: kuo mažesnis, bet kad gretimų raidžių siūlo linijos nesusilietų
+     (linija + ~1 mm laisvos medžiagos). Grąžina dalį nuo raidės aukščio. */
+  function spacingFor(text, widthMM, lineMM, seed) {
+    var sp = 0.11;
+    for (var it = 0; it < 3; it++) {
+      var pr = root.KyfroCipher.build(text, { size: 200, seed: seed, spacing: sp });
+      if (!pr) return sp;
+      var Umm = 200 * widthMM / Math.max(1, bbox(pr.shape).w);
+      sp = Math.max(0.11, ((lineMM || 1.6) + 1.0) / Umm);
+    }
+    return Math.min(sp, 0.3);
+  }
+
   /* ---------- vektorinis failas (SVG) ----------
      Matoma siūlo linija (kontūras aplink raides) kaip užpildytos formos, tikru dydžiu milimetrais.
      Ties lenkimo linijomis – tarpas, kaip ir DST faile. */
   function svg(text, opts) {
     opts = opts || {};
-    var widthMM = opts.widthMM || 90, lineMM = opts.lineMM || 1.6;
-    var probe = root.KyfroCipher.build(text, { size: 200, seed: opts.seed });
+    var widthMM = opts.widthMM || 100, lineMM = opts.lineMM || 1.6;
+    var SP = opts.spacing != null ? opts.spacing : spacingFor(text, opts.widthMM || 100, opts.lineMM || opts.satinMM || 1.6, opts.seed);
+    var probe = root.KyfroCipher.build(text, { size: 200, seed: opts.seed, spacing: SP });
     if (!probe) throw new Error('Nėra teksto');
     var bb = bbox(probe.shape);
     var SC = 20;  // 1 px = 0,05 mm (dvigubai tiksliau nei DST)
     var size = Math.round(200 * (widthMM * SC) / Math.max(1, bb.w));
-    var M = root.KyfroCipher.build(text, { size: size, seed: opts.seed });
+    var M = root.KyfroCipher.build(text, { size: size, seed: opts.seed, spacing: SP });
     var sh = M.shape, W = sh.width, H = sh.height, data = sh.getContext('2d').getImageData(0, 0, W, H).data;
     var S = new Uint8Array(W * H), i;
     for (i = 0; i < W * H; i++) S[i] = data[4 * i + 3] > 127 ? 1 : 0;
@@ -178,12 +192,18 @@
       for (k = 0, q = 0; q < n; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
       return d;
     }
-    for (i = 0; i < W * H; i++) D[i] = S[i] ? 0 : INF;
     var col = new Float64Array(H), row = new Float64Array(W), r1;
-    for (x = 0; x < W; x++) { for (y = 0; y < H; y++) col[y] = D[y * W + x]; r1 = edt1(col, H); for (y = 0; y < H; y++) D[y * W + x] = r1[y]; }
-    for (y = 0; y < H; y++) { for (x = 0; x < W; x++) row[x] = D[y * W + x]; r1 = edt1(row, W); for (x = 0; x < W; x++) D[y * W + x] = r1[x]; }
-    var mask = new Uint8Array(W * H), lw2 = (lineMM * SC) * (lineMM * SC);
-    for (i = 0; i < W * H; i++) mask[i] = (!S[i] && D[i] <= lw2) ? 1 : 0;
+    function edt2(T, inside) {
+      for (i = 0; i < W * H; i++) T[i] = (S[i] ? !inside : inside) ? 0 : INF;
+      for (x = 0; x < W; x++) { for (y = 0; y < H; y++) col[y] = T[y * W + x]; r1 = edt1(col, H); for (y = 0; y < H; y++) T[y * W + x] = r1[y]; }
+      for (y = 0; y < H; y++) { for (x = 0; x < W; x++) row[x] = T[y * W + x]; r1 = edt1(row, W); for (x = 0; x < W; x++) T[y * W + x] = r1[x]; }
+    }
+    var Din = new Float64Array(W * H);
+    edt2(D, false);   // atstumas nuo formos (išorėje)
+    edt2(Din, true);  // atstumas iki krašto (viduje)
+    // linija centruota ant raidės krašto: pusė į išorę, pusė į vidų
+    var mask = new Uint8Array(W * H), h2 = (lineMM * SC / 2) * (lineMM * SC / 2);
+    for (i = 0; i < W * H; i++) mask[i] = (S[i] ? Din[i] <= h2 : D[i] <= h2) ? 1 : 0;
     var gap = Math.max(0, (opts.gapMM == null ? 1 : opts.gapMM) * SC);
     if (gap > 0) [M.bandTop, M.bandBot].forEach(function (yc) {
       var r0 = Math.max(0, Math.round(yc - gap / 2)), r1 = Math.min(H, Math.round(yc + gap / 2));
@@ -209,13 +229,14 @@
 
   function make(text, opts) {
     opts = opts || {};
-    var widthMM = opts.widthMM || 90;
-    var probe = root.KyfroCipher.build(text, { size: 200, seed: opts.seed });
+    var widthMM = opts.widthMM || 100;
+    var SP = opts.spacing != null ? opts.spacing : spacingFor(text, opts.widthMM || 100, opts.lineMM || opts.satinMM || 1.6, opts.seed);
+    var probe = root.KyfroCipher.build(text, { size: 200, seed: opts.seed, spacing: SP });
     if (!probe) throw new Error('Nėra teksto');
     // dydis taip, kad formos plotis ≈ widthMM (1 px = 0,1 mm)
     var bb = bbox(probe.shape);
     var size = Math.round(200 * (widthMM * 10) / Math.max(1, bb.w));
-    var M = root.KyfroCipher.build(text, { size: size, seed: opts.seed });
+    var M = root.KyfroCipher.build(text, { size: size, seed: opts.seed, spacing: SP });
     var sh = M.shape, W = sh.width, H = sh.height, data = sh.getContext('2d').getImageData(0, 0, W, H).data;
     var mask = new Uint8Array(W * H);
     for (var i = 0; i < W * H; i++) mask[i] = data[4 * i + 3] > 127 ? 1 : 0;
@@ -290,7 +311,7 @@
       if (f === STITCH) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
     }
     seq.forEach(function (P) {
-      var pts = P.pts, nn = P.nn, und = P.und, un = P.un, off = satin / 2, zz = satin >= 14;
+      var pts = P.pts, nn = P.nn, und = P.und, un = P.un, off = 0, zz = satin >= 14;
       function sp(q, n, d) { return [q[0] + n[0] * d, clampY(q[1], q[1] + n[1] * d)]; }
       // perėjimas: nukirpti ir peršokti
       if (!first) push(0, 0, TRIM);
@@ -300,20 +321,20 @@
         // apatinis dygsnis per juostos vidurį
         for (var u = 1; u <= und.length; u++) { var k = u % und.length, a = sp(und[k], un[k], off); push(a[0], a[1], STITCH); }
         // zigzag pagrindas (pakelia atlasą, kad būtų standus ir iškilus)
-        if (zz) for (var z0 = 0; z0 <= und.length * 2; z0++) { var kz = (z0 >> 1) % und.length, zp = sp(und[kz], un[kz], z0 % 2 ? satin * 0.85 : satin * 0.15); push(zp[0], zp[1], STITCH); }
+        if (zz) for (var z0 = 0; z0 <= und.length * 2; z0++) { var kz = (z0 >> 1) % und.length, zp = sp(und[kz], un[kz], z0 % 2 ? satin * 0.35 : -satin * 0.35); push(zp[0], zp[1], STITCH); }
         // atlasinis zigzagas: kontūras (truputį į vidų) <-> išorinis kraštas
         for (var s = 0; s <= pts.length; s++) {
-          var q = pts[s % pts.length], n = nn[s % pts.length], z = s % 2 === 0 ? sp(q, n, -1) : sp(q, n, satin);
+          var q = pts[s % pts.length], n = nn[s % pts.length], z = s % 2 === 0 ? sp(q, n, -satin / 2) : sp(q, n, satin / 2);
           push(z[0], z[1], STITCH);
         }
       } else {
         // atvira linija: apatinis dygsnis pirmyn, atlasas atgal (baigiasi ten, kur prasidėjo)
         for (var u2 = 1; u2 < und.length; u2++) { var b = sp(und[u2], un[u2], off); push(b[0], b[1], STITCH); }
         var back = true;
-        if (zz) { for (var z1 = (und.length - 1) * 2 + 1; z1 >= 0; z1--) { var kk = z1 >> 1, zq = sp(und[kk], un[kk], z1 % 2 ? satin * 0.85 : satin * 0.15); push(zq[0], zq[1], STITCH); } back = false; }
+        if (zz) { for (var z1 = (und.length - 1) * 2 + 1; z1 >= 0; z1--) { var kk = z1 >> 1, zq = sp(und[kk], un[kk], z1 % 2 ? satin * 0.35 : -satin * 0.35); push(zq[0], zq[1], STITCH); } back = false; }
         for (var t = 0; t < pts.length; t++) {
           var s2 = back ? pts.length - 1 - t : t;
-          var z2 = t % 2 === 0 ? sp(pts[s2], nn[s2], -1) : sp(pts[s2], nn[s2], satin);
+          var z2 = t % 2 === 0 ? sp(pts[s2], nn[s2], -satin / 2) : sp(pts[s2], nn[s2], satin / 2);
           push(z2[0], z2[1], STITCH);
         }
       }
@@ -388,5 +409,5 @@
     return out;
   }
 
-  root.KyfroStitch = { make: make, writeDST: writeDST, svg: svg };
+  root.KyfroStitch = { make: make, writeDST: writeDST, svg: svg, spacingFor: spacingFor };
 })(window);
