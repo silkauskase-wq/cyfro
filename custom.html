@@ -231,6 +231,9 @@
   }
 
   window.__kyfroGarment=function(c,f){drawGarment(c.getContext('2d'),c.width,c.height,f);};
+  // ?zodis=ŽODIS – atidaro su įrašytu žodžiu
+  (function(){var m=/[?&]zodis=([^&]*)/.exec(location.search);if(!m)return;var v='';try{v=clean(decodeURIComponent(m[1].replace(/\+/g,' ')));}catch(e){}
+    if(v){st.text=v;$('txt').value=v;$('cnt').textContent=Array.from(v).length+' / '+MAX;}})();
   KyfroCipher.ready().then(rebuild);
 })();
 </script>
