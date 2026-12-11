@@ -17,12 +17,26 @@ module.exports = async (req, res) => {
     out.sizes = vs.filter(v => String(v.color).toLowerCase() === COLOR.toLowerCase()).map(v => ({ size: v.size, id: v.id }));
     if (q.guides) { const g = await pf('GET', `/v2/catalog-products/${PRODUCT}/mockup-templates?placements=${PLACEMENT}`); out.guides = { status: g.status, sample: JSON.stringify(g.data).slice(0, 1500) }; }
     if (q.test && process.env.PRINTFUL_TOKEN) {
-      const fake = { id: 'test-' + Date.now(), email: 'test@example.com', shipping_address: { name: 'Test CYFRO', address1: 'Laisvės al. 1', city: 'Kaunas', country_code: 'LT', zip: '44001' },
+      const addr = q.country === 'US' ? { name: 'Test CYFRO', address1: '350 5th Ave', city: 'New York', province_code: 'NY', country_code: 'US', zip: '10118' }
+        : q.country === 'DE' ? { name: 'Test CYFRO', address1: 'Unter den Linden 1', city: 'Berlin', country_code: 'DE', zip: '10117' }
+        : { name: 'Test CYFRO', address1: 'Laisvės al. 1', city: 'Kaunas', country_code: 'LT', zip: '44001' };
+      const fake = { id: 'test-' + Date.now(), email: 'test@example.com', shipping_address: addr,
         line_items: [{ id: 1, quantity: 1, variant_title: q.size || 'M', properties: [{ name: 'Cipher', value: q.test }] }] };
       const body = await buildPrintfulOrder(fake);
       const r = await pf('POST', '/v2/orders', body);
       out.test = { status: r.status, response: r.data, body };
       const id = r.data && r.data.data && r.data.data.id;
+      if (id && q.wait) {
+        for (let i = 0; i < 12; i++) {
+          await new Promise(ok => setTimeout(ok, 2000));
+          const g = await pf('GET', `/v2/orders/${id}`);
+          const c = g.data && g.data.data && g.data.data.costs;
+          if (c && c.calculation_status !== 'calculating') { out.test.costs = c; out.test.shipping_methods = g.data.data.shipping; break; }
+        }
+        const sr = await pf('POST', '/v2/shipping-rates', { recipient: { country_code: addr.country_code, state_code: addr.province_code, zip: addr.zip, city: addr.city }, order_items: [{ source: 'catalog', catalog_variant_id: body.order_items[0].catalog_variant_id, quantity: 1 }] });
+        out.test.rates = { status: sr.status, data: sr.data && sr.data.data };
+        delete out.test.response;
+      }
       if (id && !q.keep) { const del = await pf('DELETE', `/v2/orders/${id}`); out.test.deleted = del.status; }
     }
   } catch (e) { out.error = String(e.message || e); }
