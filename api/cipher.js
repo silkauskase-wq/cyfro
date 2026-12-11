@@ -1,7 +1,7 @@
 // GET /api/cipher?word=HABIBI&variant=123 -> siuvinėjimo PNG (300 DPI, tikras dydis, permatomas fonas)
-const { renderPNG } = require('../lib/engine');
 module.exports = async (req, res) => {
   try {
+    const { renderPNG } = require('../lib/engine');
     const q = req.query || {};
     const r = renderPNG(q.word || q.zodis, {
       seed: q.variant || q.variantas,
@@ -16,6 +16,6 @@ module.exports = async (req, res) => {
     res.setHeader('X-Cipher-Size-MM', r.widthMM.toFixed(1) + 'x' + r.heightMM.toFixed(1));
     res.status(200).send(r.png);
   } catch (e) {
-    res.status(400).json({ error: String(e.message || e) });
+    res.status(400).json({ error: String(e && e.stack || e) });
   }
 };
