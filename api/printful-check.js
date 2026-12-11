@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
         : q.country === 'DE' ? { name: 'Test CYFRO', address1: 'Unter den Linden 1', city: 'Berlin', country_code: 'DE', zip: '10117' }
         : { name: 'Test CYFRO', address1: 'Laisvės al. 1', city: 'Kaunas', country_code: 'LT', zip: '44001' };
       const fake = { id: 'test-' + Date.now(), email: 'test@example.com', shipping_address: addr,
-        line_items: [{ id: 1, quantity: 1, variant_title: q.size || 'M', properties: [{ name: 'Cipher', value: q.test }] }] };
+        line_items: [q.fixed ? { id: 1, quantity: 1, product_id: 16344349737294, variant_title: q.size || 'M', properties: [] } : { id: 1, quantity: 1, variant_title: q.size || 'M', properties: [{ name: 'Cipher', value: q.test }] }] };
       const body = await buildPrintfulOrder(fake);
       const r = await pf('POST', '/v2/orders', body);
       out.test = { status: r.status, response: r.data, body };
