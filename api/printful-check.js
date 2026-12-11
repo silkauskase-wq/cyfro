@@ -16,6 +16,7 @@ module.exports = async (req, res) => {
     out.colors = [...new Set(vs.map(v => v.color))];
     out.sizes = vs.filter(v => String(v.color).toLowerCase() === COLOR.toLowerCase()).map(v => ({ size: v.size, id: v.id }));
     if (q.guides) { const g = await pf('GET', `/v2/catalog-products/${PRODUCT}/mockup-templates?placements=${PLACEMENT}`); out.guides = { status: g.status, sample: JSON.stringify(g.data).slice(0, 1500) }; }
+    if (q.sizes) { const z = await pf('GET', `/v2/catalog-products/${PRODUCT}/sizes?unit=inches`); const zc = await pf('GET', `/v2/catalog-products/${PRODUCT}/sizes?unit=cm`); out.sizeGuide = { in: z.data && z.data.data, cm: zc.data && zc.data.data, status: [z.status, zc.status] }; }
     if (q.order) { const g = await pf('GET', `/v2/orders/${q.order}`); out.order = g.data && g.data.data && { id: g.data.data.id, status: g.data.data.status, costs: g.data.data.costs, recipient: g.data.data.recipient.country_code }; }
     if (q.list) { const l = await pf('GET', '/v2/orders?limit=20'); out.orders = (l.data && l.data.data || []).map(o => ({ id: o.id, external_id: o.external_id, status: o.status, country: o.recipient && o.recipient.country_code, total: o.costs && o.costs.total })); }
     if (q.test && process.env.PRINTFUL_TOKEN) {
