@@ -150,8 +150,37 @@
     // juostos kraštuose niekas neturi išlįsti už ribų
     s.clearRect(0, cut + depth + 0.5 * lineW, W, Math.max(0, G - 2 * depth - lineW));
 
+    if (opts.shapeOnly) return { shape: shape, W: W, H: H, bandTop: cut, bandBot: cut + G, U: U };
     var art = outline(shape, lineW, opts.color || '#fff');
     return { art: art, shape: shape, W: W, H: H, bandTop: cut, bandBot: cut + G, U: U, asc: asc, PAD: PAD };
+  }
+
+  /* BENDRA dydžio taisyklė (parduotuvės peržiūra, siuvėjo failai, Printful):
+     visas siuvinys su linija telpa į 100 mm pločio ir 60 mm aukščio plotą. Tarpai tarp raidžių
+     visur skaičiuojami pagal standartinę 1,3 mm liniją, kad šifras visur būtų toks pats.
+     Grąžina: spacing, widthMM (formos plotis be linijos), lineW (linijos storis raidės aukščio dalimis),
+     modelMM (viso modelio su paraštėmis plotis mm), outW / outH (siuvinio dydis su linija). */
+  var FIT = { maxW: 100, maxH: 60, line: 1.3 };
+  function inkBox(c) {
+    var W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data, x0 = W, x1 = -1, y0 = H, y1 = -1;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (d[4 * (y * W + x) + 3] > 127) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return x1 < 0 ? null : { w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+  function fit(text, seed, lineMM) {
+    lineMM = lineMM || FIT.line;
+    var sp = 0.11, S, b;
+    function width(line) { return Math.min(FIT.maxW - 0.5 - line, (FIT.maxH - 0.5 - line) * b.w / b.h); }
+    for (var i = 0; i < 4; i++) {
+      S = build(text, { size: 200, seed: seed, spacing: sp, shapeOnly: true });
+      b = S && inkBox(S.shape);
+      if (!b) return null;
+      if (i === 3) break;
+      var next = Math.min(0.3, Math.max(0.11, Math.round((FIT.line + 1) * b.w / (200 * width(FIT.line)) * 1000) / 1000));
+      if (next === sp) break;
+      sp = next;
+    }
+    var w = width(lineMM), mm = w / b.w;   // mm viename 200 px brėžinio taške
+    return { spacing: sp, widthMM: w, lineW: lineMM / (200 * mm), modelMM: S.W * mm, outW: w + lineMM, outH: b.h * mm + lineMM };
   }
 
   // Piešia modelį su suglaudimu (fold 0..1) į nurodytą stačiakampį
@@ -196,5 +225,5 @@
     return (document.fonts && document.fonts.load) ? document.fonts.load('100px "' + FONT + '"', 'KYFRO') : Promise.resolve();
   }
 
-  root.KyfroCipher = { build: build, draw: draw, exportPNG: exportPNG, ready: ready };
+  root.KyfroCipher = { build: build, fit: fit, draw: draw, exportPNG: exportPNG, ready: ready };
 })(window);

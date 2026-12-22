@@ -261,7 +261,7 @@
       return y;
     }
 
-    var satin = Math.max(opts.satinMM || 1.6, 0.038 * M.U / 10) * 10;  // vienetais (0,1 mm)
+    var satin = (opts.satinMM || 1.6) * 10;  // vienetais (0,1 mm)
     var density = (opts.densityMM || 0.3) * 10;   // tankus atlasas: dygsnis kas 0,3 mm
     var pieces = [];
     contours(mask, W, H).forEach(function (l) {
